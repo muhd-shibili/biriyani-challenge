@@ -9,7 +9,7 @@
 <style>
 .wide{max-width:980px;margin:0 auto;padding:16px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}.top h1{font-size:1.6rem;margin:0;text-align:left;text-shadow:none;color:var(--maroon)}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
 .stat{background:#fff;border-radius:12px;padding:10px;text-align:center;box-shadow:0 4px 0 var(--maroon)}.stat b{display:block;font-size:1.5rem;color:var(--red)}.stat span{font-size:.8rem}
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.bar>*{flex:1 1 130px;width:auto;margin:0;padding:10px}
 .bar .sm{flex:0 0 auto}
@@ -21,7 +21,7 @@
 .acts a,.acts button{font:inherit;font-weight:700;font-size:.9rem;padding:7px 12px;border-radius:9px;border:2px solid var(--maroon);background:var(--cream);color:var(--maroon);cursor:pointer;text-decoration:none}
 .acts .p{background:var(--green);border-color:var(--green);color:#fff}.acts .d{border-color:#bbb;color:#777}
 .login{max-width:360px;margin:12vh auto}
-@media(max-width:520px){.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.stat b{font-size:1.2rem}}
 </style></head><body>
 <div class="wide">
 <div class="card login" id="login"><h1 style="font-size:1.6rem;color:var(--maroon);text-shadow:none">Admin login</h1>
@@ -30,8 +30,7 @@
 
 <div id="app" class="hidden">
 <div class="top"><h1>ബിരിയാണി ചലഞ്ച് · Orders</h1><button class="btn sm" style="width:auto;margin:0;padding:8px 14px" id="out">Sign out</button></div>
-<div class="stats"><div class="stat"><b id="s1">0</b><span>Orders</span></div><div class="stat"><b id="s2">0</b><span>Biryani (active)</span></div>
-<div class="stat"><b id="s3">0</b><span>Confirmed</span></div><div class="stat"><b id="s4">₹0</b><span>Amount (active)</span></div></div>
+<div class="stats"><div class="stat"><b id="s1">0</b><span>Orders</span></div><div class="stat"><b id="s3">0</b><span>Confirmed</span></div><div class="stat"><b id="s4">₹0</b><span>Amount (active)</span></div></div>
 <div class="bar">
 <input id="q" placeholder="Search name, place, phone" aria-label="Search">
 <select id="fs" aria-label="Status"><option value="">All status</option><option>Pending</option><option>Confirmed</option><option>Cancelled</option></select>
@@ -59,7 +58,7 @@ function render(){
   v.sort((a,b)=>{let x=a[k],y=b[k];if(k==='count')return x-y;return String(x).localeCompare(String(y),undefined,{numeric:true})});
   if(!asc)v.reverse();
   const act=rows.filter(r=>r.status!=='Cancelled'),n=act.reduce((s,r)=>s+r.count,0);
-  $('s1').textContent=rows.length;$('s2').textContent=n;$('s3').textContent=rows.filter(r=>r.status==='Confirmed').length;$('s4').textContent='₹'+n*P;
+  $('s1').textContent=rows.length;$('s3').textContent=rows.filter(r=>r.status==='Confirmed').length;$('s4').textContent='₹'+n*P;
   const L=$('list');L.textContent='';if(!v.length)L.textContent='No orders found.';
   v.forEach(r=>{const o=el('div','o'),l=el('div');
     l.append(el('h3',0,r.name),el('small',0,r.place+' · '+r.contact),document.createElement('br'),
