@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; script-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Admin – Biryani Challenge</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Malayalam:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+.wide{max-width:980px;margin:0 auto;padding:16px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}.top h1{font-size:1.6rem;margin:0;text-align:left;text-shadow:none;color:var(--maroon)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+.stat{background:#fff;border-radius:12px;padding:10px;text-align:center;box-shadow:0 4px 0 var(--maroon)}.stat b{display:block;font-size:1.5rem;color:var(--red)}.stat span{font-size:.8rem}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.bar>*{flex:1 1 130px;width:auto;margin:0;padding:10px}
+.bar .sm{flex:0 0 auto}
+.o{background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:10px;display:grid;grid-template-columns:1fr auto;gap:6px 12px;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.o h3{margin:0;font-size:1.1rem}.o small{color:#555}.cnt{font-size:1.5rem;font-weight:800;color:var(--red);text-align:right}
+.chip{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:700;font-size:.8rem;color:#fff;background:#888}
+.Confirmed{background:var(--green)}.Pending{background:var(--amber)}.Cancelled{background:#999}
+.acts{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.acts a,.acts button{font:inherit;font-weight:700;font-size:.9rem;padding:7px 12px;border-radius:9px;border:2px solid var(--maroon);background:var(--cream);color:var(--maroon);cursor:pointer;text-decoration:none}
+.acts .p{background:var(--green);border-color:var(--green);color:#fff}.acts .d{border-color:#bbb;color:#777}
+.login{max-width:360px;margin:12vh auto}
+@media(max-width:520px){.stats{grid-template-columns:repeat(2,1fr)}}
+</style></head><body>
+<div class="wide">
+<div class="card login" id="login"><h1 style="font-size:1.6rem;color:var(--maroon);text-shadow:none">Admin login</h1>
+<form id="lf"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
+<div class="err" id="lerr" role="alert"></div><button class="btn">Sign in</button></form></div>
+
+<div id="app" class="hidden">
+<div class="top"><h1>ബിരിയാണി ചലഞ്ച് · Orders</h1><button class="btn sm" style="width:auto;margin:0;padding:8px 14px" id="out">Sign out</button></div>
+<div class="stats"><div class="stat"><b id="s1">0</b><span>Orders</span></div><div class="stat"><b id="s2">0</b><span>Biryani (active)</span></div>
+<div class="stat"><b id="s3">0</b><span>Confirmed</span></div><div class="stat"><b id="s4">₹0</b><span>Amount (active)</span></div></div>
+<div class="bar">
+<input id="q" placeholder="Search name, place, phone" aria-label="Search">
+<select id="fs" aria-label="Status"><option value="">All status</option><option>Pending</option><option>Confirmed</option><option>Cancelled</option></select>
+<select id="sk" aria-label="Sort by"><option value="time">Sort: Newest</option><option value="name">Name</option><option value="place">Place</option><option value="count">Count</option><option value="status">Status</option></select>
+<button class="sm" id="sd" style="border-radius:12px;border:2px solid #e3c9a0">↕</button>
+<button class="sm" id="rf" style="border-radius:12px;border:2px solid #e3c9a0">Refresh</button>
+<button class="sm" id="csv" style="border-radius:12px;border:2px solid #e3c9a0">CSV</button></div>
+<div id="list"></div></div></div>
+<script src="config.js"></script>
+<script>
+const $=id=>document.getElementById(id),P=CONFIG.PRICE;let rows=[],asc=false,tok=sessionStorage.getItem('t');
+async function api(d){d.token=tok;const r=await fetch(CONFIG.API_URL,{method:'POST',body:JSON.stringify(d)});const j=await r.json();
+  if(j.error==='auth'){logout();throw new Error('Session expired')}return j}
+function logout(){sessionStorage.removeItem('t');tok=null;$('app').classList.add('hidden');$('login').classList.remove('hidden')}
+$('out').onclick=logout;
+$('lf').onsubmit=async e=>{e.preventDefault();$('lerr').textContent='';
+  try{const j=await api({action:'login',password:$('pw').value});if(!j.ok)throw new Error(j.error);
+    tok=j.token;sessionStorage.setItem('t',tok);$('pw').value='';show()}catch(x){$('lerr').textContent=x.message==='Failed to fetch'?'Network error':x.message}};
+async function show(){$('login').classList.add('hidden');$('app').classList.remove('hidden');await load()}
+async function load(){$('list').textContent='Loading…';try{const j=await api({action:'list'});rows=j.rows||[];render()}catch(x){$('list').textContent=x.message}}
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function render(){
+  const q=$('q').value.toLowerCase(),fs=$('fs').value,k=$('sk').value;
+  let v=rows.filter(r=>(!fs||r.status===fs)&&(!q||(r.name+r.place+r.contact+r.id).toLowerCase().includes(q)));
+  v.sort((a,b)=>{let x=a[k],y=b[k];if(k==='count')return x-y;return String(x).localeCompare(String(y),undefined,{numeric:true})});
+  if(!asc)v.reverse();
+  const act=rows.filter(r=>r.status!=='Cancelled'),n=act.reduce((s,r)=>s+r.count,0);
+  $('s1').textContent=rows.length;$('s2').textContent=n;$('s3').textContent=rows.filter(r=>r.status==='Confirmed').length;$('s4').textContent='₹'+n*P;
+  const L=$('list');L.textContent='';if(!v.length)L.textContent='No orders found.';
+  v.forEach(r=>{const o=el('div','o'),l=el('div');
+    l.append(el('h3',0,r.name),el('small',0,r.place+' · '+r.contact),document.createElement('br'),
+      el('small',0,'#'+r.id+' · '+new Date(r.time).toLocaleString()+' '),el('span','chip '+r.status,r.status));
+    const c=el('div','cnt',r.count+' ×');c.append(el('small',0,' ₹'+r.count*P));
+    const a=el('div','acts');
+    const lk=(t,h)=>{const e=el('a',0,t);e.href=h;if(h.startsWith('http'))e.target='_blank',e.rel='noopener noreferrer';return e};
+    const bt=(t,cl,fn)=>{const b=el('button',cl,t);b.onclick=fn;return b};
+    const ph=r.contact.replace(/\D/g,'');
+    a.append(lk('📞 Call','tel:+91'+ph),lk('WhatsApp','https://wa.me/91'+ph+'?text='+encodeURIComponent('Hello '+r.name+', your Biryani Challenge order #'+r.id+' ('+r.count+' × ₹'+P+' = ₹'+r.count*P+') for 23 Dec is confirmed. Thank you! – SKSSF Hajiroad')));
+    if(r.status!=='Confirmed')a.append(bt('✔ Confirm','p',()=>setS(r,'Confirmed')));
+    if(r.status!=='Pending')a.append(bt('Pending','',()=>setS(r,'Pending')));
+    if(r.status!=='Cancelled')a.append(bt('Cancel','d',()=>setS(r,'Cancelled')));
+    a.append(bt('Delete','d',async()=>{if(!confirm('Delete order #'+r.id+' permanently?'))return;
+      const j=await api({action:'delete',id:r.id});if(j.ok){rows=rows.filter(x=>x!==r);render()}}));
+    o.append(l,c,a);L.append(o)})}
+async function setS(r,s){const j=await api({action:'status',id:r.id,status:s});if(j.ok){r.status=s;render()}else alert(j.error)}
+['q','fs','sk'].forEach(i=>$(i).addEventListener('input',render));
+$('sd').onclick=()=>{asc=!asc;render()};$('rf').onclick=load;
+$('csv').onclick=()=>{const h=['id','time','name','place','contact','count','status'];
+  const f=s=>'"'+String(s).replace(/"/g,'""')+'"';
+  const t=[h.join(',')].concat(rows.map(r=>h.map(k=>f(r[k])).join(','))).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='biryani-orders.csv';a.click()};
+if(tok)show();
+</script></body></html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ml"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ബിരിയാണി ചലഞ്ച് – SKSSF ഹാജിറോഡ് ശാഖ</title>
+<meta name="description" content="Biryani Challenge – place your order. 23 Dec 2026">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; script-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Malayalam:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<main class="wrap">
+  <p class="tag">സേവന ഖിസ്സകളൊരുക്കാൻ<br>സ്നേഹത്തിൻ കരുതലേകാം</p>
+  <h1>ബിരിയാണി<br>ചലഞ്ച്</h1>
+  <div class="meta">
+    <div class="date">2026 ഡിസംബർ 23<small>ബുധൻ</small></div>
+    <div class="burst"><div><b>120</b><br>രൂപ</div></div>
+  </div>
+
+  <section class="card" id="formCard">
+    <form id="f" novalidate autocomplete="off">
+      <label for="name">പേര് / Name</label>
+      <input id="name" name="name" maxlength="60" required autocomplete="name">
+      <label for="place">സ്ഥലം / Place</label>
+      <input id="place" name="place" maxlength="60" required>
+      <label for="contact">ഫോൺ / Contact</label>
+      <input id="contact" name="contact" type="tel" inputmode="numeric" maxlength="14" placeholder="10 digit mobile" required autocomplete="tel">
+      <label for="count">എണ്ണം / Count</label>
+      <input id="count" name="count" type="number" inputmode="numeric" min="1" value="1" required>
+      <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="total"><span>ആകെ / Total</span><span id="total">₹120</span></div>
+      <div class="err" id="err" role="alert"></div>
+      <button class="btn" id="go" type="submit">ഓർഡർ ചെയ്യുക / Place order</button>
+    </form>
+  </section>
+
+  <section class="card ok hidden" id="done">
+    <h2>ഓർഡർ ലഭിച്ചു! Order received</h2>
+    <p>Order No.</p><div class="id" id="oid"></div>
+    <p id="sum"></p>
+    <p>ഞങ്ങൾ താങ്കളെ വിളിച്ച് സ്ഥിരീകരിക്കും.<br>We will call to confirm.</p>
+    <button class="btn" onclick="location.reload()">മറ്റൊരു ഓർഡർ / New order</button>
+  </section>
+</main>
+<footer>SKSSF ഹാജിറോഡ് ശാഖ<br><a href="tel:+918301962235">83019 62235</a> · <a href="tel:+918590613541">85906 13541</a></footer>
+<script src="config.js"></script>
+<script>
+const $=id=>document.getElementById(id),P=CONFIG.PRICE;
+const upd=()=>{const n=parseInt($('count').value)||0;$('total').textContent='₹'+(n>0?n*P:0)};
+$('count').addEventListener('input',upd);
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault();$('err').textContent='';
+  const d={action:'order',name:$('name').value.trim(),place:$('place').value.trim(),
+    contact:$('contact').value.replace(/[\s-]/g,'').replace(/^(\+91|91|0)(?=\d{10}$)/,''),
+    count:parseInt($('count').value),website:e.target.website.value};
+  if(d.name.length<2)return $('err').textContent='പേര് നൽകുക / Enter your name';
+  if(d.place.length<2)return $('err').textContent='സ്ഥലം നൽകുക / Enter your place';
+  if(!/^[6-9]\d{9}$/.test(d.contact))return $('err').textContent='10 അക്ക ഫോൺ നമ്പർ നൽകുക / Enter a valid 10-digit number';
+  if(!(d.count>=1&&d.count<=CONFIG.MAX_COUNT))return $('err').textContent='Count must be 1–'+CONFIG.MAX_COUNT;
+  $('go').disabled=true;$('go').textContent='Sending…';
+  try{
+    const r=await fetch(CONFIG.API_URL,{method:'POST',body:JSON.stringify(d)});
+    const j=await r.json();
+    if(!j.ok)throw new Error(j.error||'failed');
+    $('formCard').classList.add('hidden');$('done').classList.remove('hidden');
+    $('oid').textContent='#'+j.id;$('sum').textContent=d.count+' × ₹'+P+' = ₹'+d.count*P;
+    scrollTo(0,0);
+  }catch(x){$('err').textContent=(x.message&&x.message.length<80&&x.message!=='Failed to fetch')?x.message:'Could not send. Check connection and try again.';
+    $('go').disabled=false;$('go').textContent='ഓർഡർ ചെയ്യുക / Place order'}
+});
+</script></body></html>
